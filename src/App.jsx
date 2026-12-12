@@ -1,122 +1,138 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useRef, useState } from "react";
+import * as PIXI from "pixi.js";
+import gsap from "gsap";
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const containerRef = useRef(null);
+  const charRef = useRef(null);
+  const appRef = useRef(null);
+  const [status, setStatus] = useState("Ready");
+
+  useEffect(() => {
+    let mounted = true;
+    const app = new PIXI.Application();
+
+    const initPixi = async () => {
+      await app.init({
+        width: 1100,
+        height: 540,
+        backgroundColor: 0x1e293b,
+        antialias: true,
+      });
+
+      if (!mounted || !containerRef.current) {
+        app.destroy(true);
+        return;
+      }
+
+      containerRef.current.innerHTML = "";
+      containerRef.current.appendChild(app.canvas);
+      appRef.current = app;
+
+      const ground = new PIXI.Graphics();
+      ground.rect(0, 440, 1100, 100).fill(0x334155);
+      app.stage.addChild(ground);
+
+      const character = new PIXI.Container();
+      character.x = 220;
+      character.y = 440;
+
+      const body = new PIXI.Graphics();
+      body.roundRect(-24, -110, 48, 70, 12).fill(0x38bdf8);
+
+      const head = new PIXI.Graphics();
+      head.circle(0, -142, 28).fill(0xfbbf24);
+
+      const leftLeg = new PIXI.Graphics();
+      leftLeg.roundRect(-18, -42, 14, 42, 6).fill(0xe2e8f0);
+
+      const rightLeg = new PIXI.Graphics();
+      rightLeg.roundRect(4, -42, 14, 42, 6).fill(0xe2e8f0);
+
+      character.addChild(leftLeg, rightLeg, body, head);
+      app.stage.addChild(character);
+      charRef.current = character;
+
+      gsap.to(body.scale, {
+        y: 1.04,
+        duration: 0.9,
+        repeat: -1,
+        yoyo: true,
+        ease: "sine.inOut",
+      });
+    };
+
+    initPixi();
+
+    return () => {
+      mounted = false;
+      if (appRef.current) {
+        appRef.current.destroy(true);
+        appRef.current = null;
+      }
+    };
+  }, []);
+
+  const moveTo = (targetX, label) => {
+    if (!charRef.current) return;
+    setStatus(label);
+    gsap.killTweensOf(charRef.current);
+    gsap.to(charRef.current, {
+      x: targetX,
+      y: 440,
+      duration: 1.4,
+      ease: "power2.inOut",
+      onComplete: () => {
+        if (charRef.current) setStatus("Idle");
+      },
+    });
+  };
+
+  const hopCharacter = () => {
+    if (!charRef.current) return;
+    setStatus("Hopping");
+    gsap.to(charRef.current, {
+      y: 385,
+      duration: 0.28,
+      yoyo: true,
+      repeat: 1,
+      ease: "power1.out",
+      onComplete: () => {
+        if (charRef.current) setStatus("Idle");
+      },
+    });
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div
+      style={{
+        padding: 20,
+        fontFamily: "sans-serif",
+        color: "#fff",
+        background: "#0f172a",
+        minHeight: "100vh",
+      }}
+    >
+      <h2>Broz Toon Studio — Phase 2 Engine Test</h2>
+      <p>
+        Status: <strong>{status}</strong>
+      </p>
 
-      <div className="ticks"></div>
+      <div style={{ display: "flex", gap: 10, marginBottom: 14 }}>
+        <button onClick={() => moveTo(220, "Walking Left")}>Move Left</button>
+        <button onClick={() => moveTo(860, "Walking Right")}>Move Right</button>
+        <button onClick={hopCharacter}>Hop</button>
+      </div>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      <div
+        ref={containerRef}
+        style={{
+          border: "2px solid #475569",
+          borderRadius: 8,
+          overflow: "hidden",
+          width: 1100,
+        }}
+      />
+    </div>
+  );
 }
-
-export default App
